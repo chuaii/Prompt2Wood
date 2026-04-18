@@ -12,14 +12,14 @@
 
 ## 技术栈
 
-| 类别 | 技术 |
-|------|------|
-| **框架** | Next.js 15 (App Router) |
-| **UI** | React 19 + TypeScript 5.7 |
-| **样式** | Tailwind CSS 4 |
-| **图标** | Lucide React |
-| **AI** | Google Gemini API：`gemini-2.0-flash`（文本扩写）+ `imagen-4.0-generate-001`（图片生成） |
-| **SDK** | `@google/genai` 官方 JavaScript/TypeScript SDK |
+| 类别     | 技术                                                                                     |
+| -------- | ---------------------------------------------------------------------------------------- |
+| **框架** | Next.js 15 (App Router)                                                                  |
+| **UI**   | React 19 + TypeScript 5.7                                                                |
+| **样式** | Tailwind CSS 4                                                                           |
+| **图标** | Lucide React                                                                             |
+| **AI**   | Google Gemini API：`gemini-2.0-flash`（文本扩写）+ `imagen-4.0-generate-001`（图片生成） |
+| **SDK**  | `@google/genai` 官方 JavaScript/TypeScript SDK                                           |
 
 ---
 
@@ -61,12 +61,12 @@ Prompt2Wood/
 - 使用 `create-next-app` 初始化 Next.js + TypeScript + Tailwind 项目
 - 定义 `FormData`、`GenerateResponse` 等 TypeScript 类型
 - 左侧表单 `PetFurnitureForm`：
-  - 宠物类型（猫/狗）卡片切换
-  - 基础形态下拉（半封闭/开放/异形/塔式/隧道式）
-  - 附加结构多选（斜坡、围栏、亚克力窗、软垫、吊床等）
-  - 木材偏好色块选择（橡木、胡桃木、松木等）
-  - 大白话补充要求 Textarea
-  - 「生成家具设计」按钮
+    - 宠物类型（猫/狗）卡片切换
+    - 基础形态下拉（半封闭/开放/异形/塔式/隧道式）
+    - 附加结构多选（斜坡、围栏、亚克力窗、软垫、吊床等）
+    - 木材偏好色块选择（橡木、胡桃木、松木等）
+    - 大白话补充要求 Textarea
+    - 「生成家具设计」按钮
 - 右侧展示区 `ResultDisplay`：空态引导、Loading、错误、成功四种状态
 - 骨架屏 `SkeletonLoader`：shimmer 动画 + 弹跳点
 - 主页面 `page.tsx`：左右分栏布局，统一状态管理
@@ -81,22 +81,24 @@ Prompt2Wood/
 
 **完成内容**：
 
-1. **Step 1 - Prompt 扩写**（`expandPrompt`）  
-   - 使用 `gemini-2.0-flash`
-   - 系统提示：扮演 Midjourney 提示词专家
-   - 将表单选项 + 中文补充转换为高质量英文生图 Prompt
-   - 自动注入质量锚点：`Photorealistic, highly detailed solid wood texture, 8k resolution...`
+1. **Step 1 - Prompt 扩写**（`expandPrompt`）
 
-2. **Step 2 - 文本生图**（`generateImage`）  
-   - 使用 `imagen-4.0-generate-001`
-   - 输入 Step 1 的英文 Prompt，生成 1:1 图片
-   - 返回 Base64 编码图片数据
+    - 使用 `gemini-2.0-flash`
+    - 系统提示：扮演 Midjourney 提示词专家
+    - 将表单选项 + 中文补充转换为高质量英文生图 Prompt
+    - 自动注入质量锚点：`Photorealistic, highly detailed solid wood texture, 8k resolution...`
 
-3. **API 路由**（`/api/generate-pet-furniture`）  
-   - 校验表单参数（petType、baseShape、woodType 白名单等）
-   - 顺序执行 Step 1 → Step 2
-   - 各步骤独立 try/catch，精确定位失败阶段
-   - 返回 `{ success, imageBase64, optimizedPrompt }` 或 `{ error }`
+2. **Step 2 - 文本生图**（`generateImage`）
+
+    - 使用 `imagen-4.0-generate-001`
+    - 输入 Step 1 的英文 Prompt，生成 1:1 图片
+    - 返回 Base64 编码图片数据
+
+3. **API 路由**（`/api/generate-pet-furniture`）
+    - 校验表单参数（petType、baseShape、woodType 白名单等）
+    - 顺序执行 Step 1 → Step 2
+    - 各步骤独立 try/catch，精确定位失败阶段
+    - 返回 `{ success, imageBase64, optimizedPrompt }` 或 `{ error }`
 
 **结果**：端到端流程打通，可实际生成设计图。
 
@@ -154,24 +156,24 @@ npm start
 
 ### 功能增强
 
-| 优先级 | 改进项 | 说明 |
-|--------|--------|------|
-| 高 | 多尺寸 / 多比例 | 支持 3:4、9:16 等比例，适配不同展示场景 |
-| 高 | 历史记录 | 本地或云端保存生成结果，支持对比与复用 |
-| 中 | 图片编辑 | 接入 Gemini 2.0 图生图能力，支持局部修改 |
-| 中 | 分享链接 | 生成唯一链接，分享设计给他人查看 |
-| 低 | 更多宠物类型 | 支持兔子、仓鼠等小宠物家具形态 |
-| 低 | 风格预设 | 日式、北欧、工业风等一键切换 |
+| 优先级 | 改进项          | 说明                                     |
+| ------ | --------------- | ---------------------------------------- |
+| 高     | 多尺寸 / 多比例 | 支持 3:4、9:16 等比例，适配不同展示场景  |
+| 高     | 历史记录        | 本地或云端保存生成结果，支持对比与复用   |
+| 中     | 图片编辑        | 接入 Gemini 2.0 图生图能力，支持局部修改 |
+| 中     | 分享链接        | 生成唯一链接，分享设计给他人查看         |
+| 低     | 更多宠物类型    | 支持兔子、仓鼠等小宠物家具形态           |
+| 低     | 风格预设        | 日式、北欧、工业风等一键切换             |
 
 ### 技术优化
 
-| 方向 | 改进项 |
-|------|--------|
-| 性能 | 对图片做 CDN 上传或对象存储，减少 Base64 在 JSON 中传输 |
-| 安全 | 增加 Rate Limit、请求签名、防刷机制 |
-| 可观测 | 接入 Sentry/日志服务，监控 API 失败率与延迟 |
-| 测试 | 为 `expandPrompt`、`generateImage` 和 API 路由写单元/集成测试 |
-| 模型 | 可尝试 `imagen-3.0-generate-002`（需确认账户权限）或 Gemini 2.0 原生图生 |
+| 方向   | 改进项                                                                   |
+| ------ | ------------------------------------------------------------------------ |
+| 性能   | 对图片做 CDN 上传或对象存储，减少 Base64 在 JSON 中传输                  |
+| 安全   | 增加 Rate Limit、请求签名、防刷机制                                      |
+| 可观测 | 接入 Sentry/日志服务，监控 API 失败率与延迟                              |
+| 测试   | 为 `expandPrompt`、`generateImage` 和 API 路由写单元/集成测试            |
+| 模型   | 可尝试 `imagen-3.0-generate-002`（需确认账户权限）或 Gemini 2.0 原生图生 |
 
 ### 部署
 
