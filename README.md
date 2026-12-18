@@ -1,196 +1,42 @@
-# Prompt2Wood · AI 定制宠物实木家具可视化
+# Prompt2Wood · 宠物家具设计台
 
-一个基于 Next.js 与 Google Gemini 的 MVP 项目，让用户通过表单描述宠物家具需求，AI 自动扩写提示词并生成实木家具设计效果图。
+在浏览器中调整家具尺寸、查看板件和播放拼装动画。三维预览、单板图、用料估算与 CSV 使用同一套毫米制几何数据。木纹和光照由 Canvas 2D 在本地绘制，日常操作无需 API Key。
 
-![Prompt2Wood](https://img.shields.io/badge/Next.js-15-black?style=flat-square&logo=next.js)
-![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript)
-![Tailwind](https://img.shields.io/badge/Tailwind-4-38B2AC?style=flat-square&logo=tailwindcss)
-![Gemini](https://img.shields.io/badge/Gemini-API-4285F4?style=flat-square&logo=google)
+## 快速体验
 
----
+使用 Node.js 24，安装依赖后运行开发服务。
 
-## 技术栈
-
-| 类别     | 技术                                                                                     |
-| -------- | ---------------------------------------------------------------------------------------- |
-| **框架** | Next.js 15 (App Router)                                                                  |
-| **UI**   | React 19 + TypeScript 5.7                                                                |
-| **样式** | Tailwind CSS 4                                                                           |
-| **图标** | Lucide React                                                                             |
-| **AI**   | Google Gemini API：`gemini-2.0-flash`（文本扩写）+ `imagen-4.0-generate-001`（图片生成） |
-| **SDK**  | `@google/genai` 官方 JavaScript/TypeScript SDK                                           |
-
----
-
-## 项目结构
-
-```
-Prompt2Wood/
-├── src/
-│   ├── app/
-│   │   ├── layout.tsx              # 根布局、metadata
-│   │   ├── page.tsx                # 主页面：左表单 + 右展示
-│   │   ├── globals.css              # 全局样式、Tailwind、动画
-│   │   └── api/
-│   │       └── generate-pet-furniture/
-│   │           └── route.ts         # POST 接口：双重 API 调用
-│   ├── components/
-│   │   ├── PetFurnitureForm.tsx     # 左侧参数表单
-│   │   ├── ResultDisplay.tsx        # 右侧展示区（空态/Loading/错误/成功）
-│   │   └── SkeletonLoader.tsx      # 骨架屏加载动画
-│   ├── lib/
-│   │   └── gemini.ts                # Gemini 封装：Prompt 扩写 + 图片生成
-│   └── types/
-│       └── index.ts                 # TypeScript 类型定义
-├── .env.local                       # API Key（不提交 Git）
-├── package.json
-└── README.md
-```
-
----
-
-## 开发过程：三步走
-
-### 第一步：前端 UI 搭建
-
-**目标**：搭好静态界面与交互框架。
-
-**完成内容**：
-
-- 使用 `create-next-app` 初始化 Next.js + TypeScript + Tailwind 项目
-- 定义 `FormData`、`GenerateResponse` 等 TypeScript 类型
-- 左侧表单 `PetFurnitureForm`：
-    - 宠物类型（猫/狗）卡片切换
-    - 基础形态下拉（半封闭/开放/异形/塔式/隧道式）
-    - 附加结构多选（斜坡、围栏、亚克力窗、软垫、吊床等）
-    - 木材偏好色块选择（橡木、胡桃木、松木等）
-    - 大白话补充要求 Textarea
-    - 「生成家具设计」按钮
-- 右侧展示区 `ResultDisplay`：空态引导、Loading、错误、成功四种状态
-- 骨架屏 `SkeletonLoader`：shimmer 动画 + 弹跳点
-- 主页面 `page.tsx`：左右分栏布局，统一状态管理
-
-**结果**：UI 完整可用，点击「生成」时调用占位 API，返回 501。
-
----
-
-### 第二步：后端双重 API 调用
-
-**目标**：实现真实 AI 生成流程。
-
-**完成内容**：
-
-1. **Step 1 - Prompt 扩写**（`expandPrompt`）
-
-    - 使用 `gemini-2.0-flash`
-    - 系统提示：扮演 Midjourney 提示词专家
-    - 将表单选项 + 中文补充转换为高质量英文生图 Prompt
-    - 自动注入质量锚点：`Photorealistic, highly detailed solid wood texture, 8k resolution...`
-
-2. **Step 2 - 文本生图**（`generateImage`）
-
-    - 使用 `imagen-4.0-generate-001`
-    - 输入 Step 1 的英文 Prompt，生成 1:1 图片
-    - 返回 Base64 编码图片数据
-
-3. **API 路由**（`/api/generate-pet-furniture`）
-    - 校验表单参数（petType、baseShape、woodType 白名单等）
-    - 顺序执行 Step 1 → Step 2
-    - 各步骤独立 try/catch，精确定位失败阶段
-    - 返回 `{ success, imageBase64, optimizedPrompt }` 或 `{ error }`
-
-**结果**：端到端流程打通，可实际生成设计图。
-
----
-
-### 第三步：Loading 与错误处理
-
-**目标**：完善用户体验与健壮性。
-
-**完成内容**：
-
-- 120 秒 `AbortController` 超时
-- 区分网络错误、超时、API 报错，展示对应提示
-- 错误状态下显示「重新生成」按钮
-- 成功状态下提供图片下载 + 可折叠的英文 Prompt 调试展示
-
----
-
-## 本地运行
-
-### 1. 安装依赖
-
-```bash
-npm install
-```
-
-### 2. 配置 API Key
-
-复制 `.env.example` 为 `.env.local` 或新建 `.env.local`：
-
-```env
-GEMINI_API_KEY=你的Gemini_API_Key
-```
-
-在 [Google AI Studio](https://aistudio.google.com/apikey) 申请 API Key。
-
-### 3. 启动开发服务器
-
-```bash
+```sh
+npm ci
 npm run dev
 ```
 
-访问 [http://localhost:3000](http://localhost:3000)。
+打开 [localhost:3000](http://localhost:3000)。运行 `npm run preview:offline` 可生成独立文件 `out/Prompt2Wood.html`，用浏览器直接打开即可操作。离线版不提供 AI 生图。构建产物不纳入 Git。
 
-### 4. 构建生产版本
+## 操作
 
-```bash
-npm run build
-npm start
-```
+1. 选择猫咪或狗狗，再选择半封闭屋、开放床、爬架、隧道或阶梯。切换宠物和款式会载入对应的预设尺寸。
+2. 输入宽、深、高，选择板厚和木材。尺寸单位为 mm。输入框支持方向键微调，按住 Shift 每次调整 10 mm。
+3. 拖动模型旋转，滚轮或按钮缩放。点模型或右侧清单选择板件。使用「单板图」查看正投影、板厚与开孔，左右切换板件。
+4. 「分解图」退回起点。「播放拼装」从分解状态开始或从暂停位置继续。拖动进度条、逐步前进或后退，点击倍速按钮切换 0.5、1、1.5 和 2 倍速。
+5. 「导出清单」生成带 UTF-8 BOM 的 CSV，每行一块板。板面横向、纵向对应单板图。开孔左距和上距从图中左上角量到开孔包围框的左边和上边，R 表示圆弧半径。
 
----
+毛坯面积未扣除开孔，也未计锯缝、损耗及排版。拼装只演示板件位置和顺序，尚未校核承重、抗倾覆、连接件、公差和宠物适配性。制作前需独立复核。
 
-## 后续规划与改进
+## AI 效果图
 
-### 功能增强
+在项目根目录的 `.env.local` 中设置 `GEMINI_API_KEY`，重启服务。可选环境变量 `GEMINI_IMAGE_MODEL` 默认取 `gemini-nano-banana-3`。请勿提交密钥。
 
-| 优先级 | 改进项          | 说明                                     |
-| ------ | --------------- | ---------------------------------------- |
-| 高     | 多尺寸 / 多比例 | 支持 3:4、9:16 等比例，适配不同展示场景  |
-| 高     | 历史记录        | 本地或云端保存生成结果，支持对比与复用   |
-| 中     | 图片编辑        | 接入 Gemini 2.0 图生图能力，支持局部修改 |
-| 中     | 分享链接        | 生成唯一链接，分享设计给他人查看         |
-| 低     | 更多宠物类型    | 支持兔子、仓鼠等小宠物家具形态           |
-| 低     | 风格预设        | 日式、北欧、工业风等一键切换             |
+只有点击「生成效果图」才会向服务端提交无尺寸线的本地成品预览、设计参数和补充要求。服务端调用 [Gemini Interactions API](https://ai.google.dev/gemini-api/docs/image-generation)，可能产生费用。附加结构仅用于效果图，不改变板件或清单。对外部署前应配置访问控制和用量限制。
 
-### 技术优化
+## 代码与验证
 
-| 方向   | 改进项                                                                   |
-| ------ | ------------------------------------------------------------------------ |
-| 性能   | 对图片做 CDN 上传或对象存储，减少 Base64 在 JSON 中传输                  |
-| 安全   | 增加 Rate Limit、请求签名、防刷机制                                      |
-| 可观测 | 接入 Sentry/日志服务，监控 API 失败率与延迟                              |
-| 测试   | 为 `expandPrompt`、`generateImage` 和 API 路由写单元/集成测试            |
-| 模型   | 可尝试 `imagen-3.0-generate-002`（需确认账户权限）或 Gemini 2.0 原生图生 |
-
-### 部署
-
-- 可直接部署到 **Vercel**（Next.js 官方支持）
-- 确保 `GEMINI_API_KEY` 在环境变量中配置
-- 建议使用 Vercel Edge Functions 或类似能力，进一步控制冷启动与延迟
-
----
-
-## API 费用参考
-
-- **Gemini 2.0 Flash**：按 token 计费，约 $0.075 / 百万 input tokens
-- **Imagen 4.0**：约 **$0.03 / 张图**（具体以 [Google AI 定价](https://ai.google.dev/pricing) 为准）
-
-建议在开发阶段关注用量，避免超额。
-
----
+- `src/lib/furniture.ts` 定义款式、板件、开孔、拼装位置和 CSV。
+- `src/lib/renderer.ts` 进行正交投影、遮挡排序、选取和标注，`src/lib/grain.ts` 缓存程序化木纹。
+- `src/components/Stage.tsx` 管理相机和视图，`src/app/page.tsx` 管理设计和播放状态。
+- `src/app/api/generate-pet-furniture/route.ts` 校验参数，`src/lib/gemini.ts` 负责生图请求。
+- `npm test` 检查预设和极限尺寸下的板件包围盒、开孔、拼装路径采样和导出数据。
+- `npm run build` 构建生产版，`npm start` 启动服务。
 
 ## 开源协议
 

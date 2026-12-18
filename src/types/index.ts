@@ -36,12 +36,15 @@ export interface FormData {
     addons: Addon[];
     woodType: WoodType;
     customPrompt: string;
+    size?: import("../lib/furniture").Size;
+    reference?: string;
 }
 
 // API 响应
 export interface GenerateResponse {
     success: boolean;
     imageBase64?: string;
+    mimeType?: string;
     optimizedPrompt?: string;
     error?: string;
 }

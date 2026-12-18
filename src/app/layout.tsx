@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-    title: "Prompt2Wood - AI 定制宠物实木家具",
+    title: "Prompt2Wood · 宠物家具设计台",
     description:
-        "用 AI 为你的宠物设计独一无二的实木家具，支持猫窝、狗屋等多种形态",
+        "调整宠物家具尺寸与木材，查看单板、拼装动画和用料清单，生成 AI 效果图。",
 };
 
 export default function RootLayout({

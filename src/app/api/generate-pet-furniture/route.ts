@@ -1,123 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
-import { expandPrompt, generateImage } from "@/lib/gemini";
+import { description, generateImage } from "@/lib/gemini";
+import { extras, limits, shapes, thicknesses, woods } from "@/lib/furniture";
 import type { FormData, GenerateResponse } from "@/types";
 
-const VALID_PET_TYPES = ["cat", "dog"];
-const VALID_BASE_SHAPES = [
-    "semi-enclosed",
-    "open",
-    "irregular",
-    "tower",
-    "tunnel",
-];
-const VALID_WOOD_TYPES = ["oak", "walnut", "pine", "cherry", "bamboo", "birch"];
-
-function validateFormData(data: unknown): data is FormData {
+function valid(data: unknown): data is FormData {
     if (!data || typeof data !== "object") return false;
-    const d = data as Record<string, unknown>;
-    if (!VALID_PET_TYPES.includes(d.petType as string)) return false;
-    if (!VALID_BASE_SHAPES.includes(d.baseShape as string)) return false;
-    if (!VALID_WOOD_TYPES.includes(d.woodType as string)) return false;
-    if (!Array.isArray(d.addons)) return false;
-    if (typeof d.customPrompt !== "string") return false;
-    return true;
+    const d = data as Partial<FormData>;
+    if (d.petType !== "cat" && d.petType !== "dog") return false;
+    if (!d.baseShape || !Object.keys(shapes).includes(d.baseShape) ||
+        !d.woodType || !Object.keys(woods).includes(d.woodType)) return false;
+    if (!Array.isArray(d.addons) || d.addons.length > 8 || !d.addons.every(a => Object.keys(extras).includes(a))) return false;
+    if (typeof d.customPrompt !== "string" || d.customPrompt.length > 1200) return false;
+    if (d.reference !== undefined && (typeof d.reference !== "string" || d.reference.length > 1500000 ||
+        !/^\/9j\/[A-Za-z0-9+/]+=*$/.test(d.reference))) return false;
+    const size = d.size;
+    return size === undefined || (!!size && thicknesses.includes(size.thickness) &&
+        (Object.keys(limits) as (keyof typeof limits)[]).every(k =>
+            Number.isInteger(size[k]) && size[k] >= limits[k][0] && size[k] <= limits[k][1]));
 }
-
 export async function POST(request: NextRequest) {
+    const fail = (error: string, status: number) => NextResponse.json<GenerateResponse>({ success: false, error }, { status });
+    const body = await request.json().catch(() => null);
+    if (!valid(body)) return fail("设计参数不合法，请检查后重试。", 400);
+    if (!process.env.GEMINI_API_KEY) return fail("请在 .env.local 中配置 GEMINI_API_KEY 并重启服务。", 503);
     try {
-        // 检查 API Key 是否配置
-        if (!process.env.GEMINI_API_KEY) {
-            return NextResponse.json<GenerateResponse>(
-                {
-                    success: false,
-                    error: "服务器未配置 GEMINI_API_KEY，请在 .env.local 中设置",
-                },
-                { status: 500 },
-            );
-        }
-
-        const body = await request.json();
-
-        // 参数校验
-        if (!validateFormData(body)) {
-            return NextResponse.json<GenerateResponse>(
-                {
-                    success: false,
-                    error: "表单参数不合法，请检查后重新提交",
-                },
-                { status: 400 },
-            );
-        }
-
-        console.log("[Step 0] Received form data:", JSON.stringify(body));
-
-        // ========================
-        // Step 1: Prompt 扩写
-        // ========================
-        console.log("[Step 1] Expanding prompt with Gemini Flash...");
-        let optimizedPrompt: string;
-
-        try {
-            optimizedPrompt = await expandPrompt(body);
-            console.log("[Step 1] Optimized prompt:", optimizedPrompt);
-        } catch (err) {
-            console.error("[Step 1] Prompt expansion failed:", err);
-            const message =
-                err instanceof Error ? err.message : "Prompt 扩写失败";
-            return NextResponse.json<GenerateResponse>(
-                {
-                    success: false,
-                    error: `Prompt 扩写阶段失败: ${message}`,
-                },
-                { status: 502 },
-            );
-        }
-
-        // ========================
-        // Step 2: 文本生图 (Imagen 3)
-        // ========================
-        console.log("[Step 2] Generating image with Imagen 3...");
-        let imageBase64: string;
-
-        try {
-            imageBase64 = await generateImage(optimizedPrompt);
-            console.log(
-                "[Step 2] Image generated successfully, size:",
-                Math.round(imageBase64.length / 1024),
-                "KB (base64)",
-            );
-        } catch (err) {
-            console.error("[Step 2] Image generation failed:", err);
-            const message = err instanceof Error ? err.message : "图片生成失败";
-            return NextResponse.json<GenerateResponse>(
-                {
-                    success: false,
-                    error: `图片生成阶段失败: ${message}`,
-                    optimizedPrompt,
-                },
-                { status: 502 },
-            );
-        }
-
-        // ========================
-        // Step 3: 返回结果
-        // ========================
-        console.log("[Step 3] Returning result to client");
-        return NextResponse.json<GenerateResponse>({
-            success: true,
-            imageBase64,
-            optimizedPrompt,
-        });
+        const optimizedPrompt = description(body);
+        const image = await generateImage(optimizedPrompt, body.reference);
+        return NextResponse.json<GenerateResponse>({ success: true, optimizedPrompt, ...image });
     } catch (error) {
-        console.error("[Fatal] Unexpected API error:", error);
-        const message =
-            error instanceof Error ? error.message : "未知服务器错误";
-        return NextResponse.json<GenerateResponse>(
-            {
-                success: false,
-                error: `服务器内部错误: ${message}`,
-            },
-            { status: 500 },
-        );
+        console.error("Image generation failed", error instanceof Error ? error.name : "Error");
+        return fail("效果图生成失败，请检查网络、模型权限和 API 额度后重试。", 502);
     }
 }
